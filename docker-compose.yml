@@ -101,6 +101,18 @@ services:
     networks:
       - gozon-network
 
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - gozon-network
+
 volumes:
   postgres_orders_data:
   postgres_payments_data:

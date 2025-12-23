@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gozon - E-Commerce Platform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛒 Gozon</h1>
+            <p class="subtitle">Microservices E-Commerce Platform</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- User Section -->
+            <section class="card">
+                <h2>👤 Пользователь</h2>
+                <div class="form-group">
+                    <label for="userId">User ID:</label>
+                    <input type="text" id="userId" placeholder="Введите ID пользователя" value="demo-user">
+                </div>
+                <div class="button-group">
+                    <button onclick="createAccount()" class="btn btn-primary">Создать аккаунт</button>
+                    <button onclick="getBalance()" class="btn btn-secondary">Проверить баланс</button>
+                </div>
+                <div id="accountInfo" class="info-box hidden"></div>
+            </section>
+
+            <!-- Balance Section -->
+            <section class="card">
+                <h2>💰 Баланс</h2>
+                <div class="balance-display">
+                    <span id="currentBalance">-</span>
+                    <span class="currency">₽</span>
+                </div>
+                <div class="form-group">
+                    <label for="depositAmount">Сумма пополнения:</label>
+                    <input type="number" id="depositAmount" placeholder="Введите сумму" value="5000">
+                </div>
+                <button onclick="deposit()" class="btn btn-success">Пополнить баланс</button>
+                <div id="depositInfo" class="info-box hidden"></div>
+            </section>
+
+            <!-- Orders Section -->
+            <section class="card">
+                <h2>📦 Новый заказ</h2>
+                <div class="form-group">
+                    <label for="orderAmount">Сумма заказа:</label>
+                    <input type="number" id="orderAmount" placeholder="Введите сумму заказа" value="1500">
+                </div>
+                <button onclick="createOrder()" class="btn btn-primary">Создать заказ</button>
+                <div id="orderInfo" class="info-box hidden"></div>
+            </section>
+
+            <!-- Orders List -->
+            <section class="card full-width">
+                <h2>📋 Мои заказы</h2>
+                <button onclick="getOrders()" class="btn btn-secondary">Обновить список</button>
+                <div id="ordersList" class="orders-list">
+                    <p class="empty-state">Нажмите "Обновить список" для загрузки заказов</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Notification Area -->
+        <div id="notifications" class="notifications"></div>
+
+        <!-- WebSocket Status -->
+        <div class="ws-status">
+            <span id="wsIndicator" class="indicator disconnected"></span>
+            <span id="wsStatus">WebSocket: Отключен</span>
+        </div>
+
+        <!-- Architecture Info -->
+        <footer class="architecture-info">
+            <h3>🏗️ Архитектура системы</h3>
+            <div class="arch-grid">
+                <div class="arch-item">
+                    <strong>Transactional Outbox</strong>
+                    <p>Атомарное сохранение заказа и события в одной транзакции</p>
+                </div>
+                <div class="arch-item">
+                    <strong>Transactional Inbox</strong>
+                    <p>Идемпотентная обработка с защитой от дубликатов</p>
+                </div>
+                <div class="arch-item">
+                    <strong>Exactly-Once Delivery</strong>
+                    <p>Гарантия однократной доставки через event_id</p>
+                </div>
+                <div class="arch-item">
+                    <strong>Optimistic Locking</strong>
+                    <p>FOR UPDATE для конкурентного доступа к балансу</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
