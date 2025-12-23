@@ -1,0 +1,390 @@
+{
+	"info": {
+		"_postman_id": "gozon-api-collection",
+		"name": "Gozon API",
+		"description": "Коллекция API запросов для интернет-магазина Gozon",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health",
+			"item": [
+				{
+					"name": "Health Check - Gateway",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/health",
+							"host": ["{{gateway_url}}"],
+							"path": ["health"]
+						}
+					}
+				},
+				{
+					"name": "Health Check - Orders",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{orders_url}}/health",
+							"host": ["{{orders_url}}"],
+							"path": ["health"]
+						}
+					}
+				},
+				{
+					"name": "Health Check - Payments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{payments_url}}/health",
+							"host": ["{{payments_url}}"],
+							"path": ["health"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Accounts",
+			"item": [
+				{
+					"name": "Create Account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"user-123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts"]
+						}
+					}
+				},
+				{
+					"name": "Deposit",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"user-123\",\n    \"amount\": 10000\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts/deposit",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts", "deposit"]
+						}
+					}
+				},
+				{
+					"name": "Get Balance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts/user-123/balance",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts", "user-123", "balance"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Orders",
+			"item": [
+				{
+					"name": "Create Order",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"user-123\",\n    \"amount\": 5000\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Get Order",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/orders/{{order_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "orders", "{{order_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Get User Orders",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/orders/user/user-123",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "orders", "user", "user-123"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Full Scenario",
+			"item": [
+				{
+					"name": "1. Create Account",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Account created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"account_id\", jsonData.account.id);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"test-user\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts"]
+						}
+					}
+				},
+				{
+					"name": "2. Deposit Money",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Deposit successful\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Balance updated\", function () {",
+									"    pm.expect(jsonData.account.balance).to.equal(10000);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"test-user\",\n    \"amount\": 10000\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts/deposit",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts", "deposit"]
+						}
+					}
+				},
+				{
+					"name": "3. Check Balance",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Balance retrieved\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Balance is correct\", function () {",
+									"    pm.expect(jsonData.balance).to.equal(10000);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts/test-user/balance",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts", "test-user", "balance"]
+						}
+					}
+				},
+				{
+					"name": "4. Create Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Order created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"order_id\", jsonData.order.id);",
+									"",
+									"pm.test(\"Order status is pending\", function () {",
+									"    pm.expect(jsonData.order.status).to.equal(\"pending\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": \"test-user\",\n    \"amount\": 5000\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "orders"]
+						}
+					}
+				},
+				{
+					"name": "5. Check Order Status (wait for payment)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Order retrieved\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"console.log(\"Order status: \" + jsonData.order.status);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/orders/{{order_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "orders", "{{order_id}}"]
+						}
+					}
+				},
+				{
+					"name": "6. Check Balance After Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Balance retrieved\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"console.log(\"Balance after order: \" + jsonData.balance);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/v1/accounts/test-user/balance",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "v1", "accounts", "test-user", "balance"]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "gateway_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "orders_url",
+			"value": "http://localhost:8081"
+		},
+		{
+			"key": "payments_url",
+			"value": "http://localhost:8082"
+		},
+		{
+			"key": "order_id",
+			"value": ""
+		},
+		{
+			"key": "account_id",
+			"value": ""
+		}
+	]
+}

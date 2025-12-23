@@ -1,0 +1,397 @@
+openapi: 3.0.3
+info:
+  title: Gozon API
+  description: |
+    API интернет-магазина Gozon.
+    
+    ## Сервисы
+    - **API Gateway** - маршрутизация запросов (порт 8080)
+    - **Orders Service** - управление заказами (порт 8081)
+    - **Payments Service** - управление счетами и платежами (порт 8082)
+    
+    ## Асинхронное взаимодействие
+    При создании заказа автоматически инициируется асинхронный процесс оплаты через RabbitMQ.
+  version: 1.0.0
+  contact:
+    name: Gozon Support
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: API Gateway (Development)
+  - url: http://localhost:8081/api/v1
+    description: Orders Service (Direct)
+  - url: http://localhost:8082/api/v1
+    description: Payments Service (Direct)
+
+tags:
+  - name: accounts
+    description: Управление счетами пользователей
+  - name: orders
+    description: Управление заказами
+  - name: health
+    description: Проверка работоспособности
+
+paths:
+  /health:
+    get:
+      tags:
+        - health
+      summary: Проверка работоспособности
+      responses:
+        '200':
+          description: Сервис работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: api-gateway
+
+  /accounts:
+    post:
+      tags:
+        - accounts
+      summary: Создать счет
+      description: Создает новый счет для пользователя. Допускается не более одного счета на пользователя.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountRequest'
+      responses:
+        '201':
+          description: Счет успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /accounts/deposit:
+    post:
+      tags:
+        - accounts
+      summary: Пополнить счет
+      description: Пополняет счет пользователя на указанную сумму.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+      responses:
+        '200':
+          description: Счет успешно пополнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Счет не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /accounts/{user_id}/balance:
+    get:
+      tags:
+        - accounts
+      summary: Получить баланс счета
+      description: Возвращает текущий баланс счета пользователя.
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: Идентификатор пользователя
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Баланс успешно получен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+        '404':
+          description: Счет не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /orders:
+    post:
+      tags:
+        - orders
+      summary: Создать заказ
+      description: |
+        Создает новый заказ и асинхронно запускает процесс оплаты.
+        
+        **Процесс:**
+        1. Заказ создается со статусом `pending`
+        2. Событие PaymentRequest отправляется в RabbitMQ (Transactional Outbox)
+        3. Payments Service обрабатывает платеж
+        4. Результат оплаты возвращается через RabbitMQ
+        5. Статус заказа обновляется на `paid` или `failed`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Заказ успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /orders/{order_id}:
+    get:
+      tags:
+        - orders
+      summary: Получить заказ
+      description: Возвращает информацию о заказе по ID.
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          description: Идентификатор заказа
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Заказ найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '404':
+          description: Заказ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /orders/user/{user_id}:
+    get:
+      tags:
+        - orders
+      summary: Получить список заказов пользователя
+      description: Возвращает список всех заказов пользователя.
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: Идентификатор пользователя
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список заказов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersListResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    CreateAccountRequest:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+          description: Идентификатор пользователя
+          example: "user-123"
+
+    DepositRequest:
+      type: object
+      required:
+        - user_id
+        - amount
+      properties:
+        user_id:
+          type: string
+          description: Идентификатор пользователя
+          example: "user-123"
+        amount:
+          type: integer
+          format: int64
+          description: Сумма пополнения в копейках
+          minimum: 1
+          example: 10000
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - user_id
+        - amount
+      properties:
+        user_id:
+          type: string
+          description: Идентификатор пользователя
+          example: "user-123"
+        amount:
+          type: integer
+          format: int64
+          description: Сумма заказа в копейках
+          minimum: 1
+          example: 5000
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Идентификатор счета
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        user_id:
+          type: string
+          description: Идентификатор пользователя
+          example: "user-123"
+        balance:
+          type: integer
+          format: int64
+          description: Баланс счета в копейках
+          example: 10000
+        version:
+          type: integer
+          format: int64
+          description: Версия для оптимистичной блокировки
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccountResponse:
+      type: object
+      properties:
+        account:
+          $ref: '#/components/schemas/Account'
+
+    BalanceResponse:
+      type: object
+      properties:
+        user_id:
+          type: string
+          example: "user-123"
+        balance:
+          type: integer
+          format: int64
+          example: 10000
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Идентификатор заказа
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        user_id:
+          type: string
+          description: Идентификатор пользователя
+          example: "user-123"
+        amount:
+          type: integer
+          format: int64
+          description: Сумма заказа в копейках
+          example: 5000
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled]
+          description: Статус заказа
+          example: "paid"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    OrderResponse:
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+
+    OrdersListResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Описание ошибки
+          example: "account not found"
